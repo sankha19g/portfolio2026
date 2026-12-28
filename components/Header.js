@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import ThemeToggle from "./ThemeToggle";
+import { AnimatePresence, motion } from "motion/react";
 
 export default function Header({
   adminAuthenticated,
@@ -196,11 +197,7 @@ export default function Header({
             ) : (
               <button
                 onClick={onAdminToggle}
-                className="px-3 py-1.5 rounded-md font-semibold text-sm border transition-all hover:bg-(--primary-color) hover:text-(--btn-text) hover:-translate-y-px"
-                style={{
-                  borderColor: "var(--primary-color)",
-                  color: "var(--primary-color)",
-                }}
+                className="px-3 py-1.5 rounded-md font-semibold text-sm border border-(--primary-color) text-(--primary-color) transition-all hover:bg-(--primary-color) hover:text-(--btn-text) hover:-translate-y-px cursor-pointer"
               >
                 Admin
               </button>
@@ -228,17 +225,23 @@ export default function Header({
       </header>
 
       {/* Mobile navigation overlay menu */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 top-[75px] z-45 flex flex-col p-6 gap-6 md:hidden transition-all duration-300"
-          style={{
-            background: theme === "dark" ? "rgba(15, 15, 15, 0.98)" : "rgba(255, 255, 255, 0.98)",
-            backdropFilter: "blur(20px)",
-            WebkitBackdropFilter: "blur(20px)",
-            height: "calc(100vh - 75px)",
-            overflowY: "auto",
-          }}
-        >
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            key="mobile-menu"
+            initial={{ x: "100%", opacity: 0.9 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: "100%", opacity: 0.9 }}
+            transition={{ type: "tween", duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+            className="fixed inset-0 top-[75px] z-45 flex flex-col p-6 gap-6 md:hidden"
+            style={{
+              background: theme === "dark" ? "rgba(15, 15, 15, 0.98)" : "rgba(255, 255, 255, 0.98)",
+              backdropFilter: "blur(20px)",
+              WebkitBackdropFilter: "blur(20px)",
+              height: "calc(100vh - 75px)",
+              overflowY: "auto",
+            }}
+          >
           <a
             id="resumeLinkMobile"
             href={resumeLink || "#"}
@@ -336,8 +339,9 @@ export default function Header({
               </button>
             )}
           </div>
-        </div>
-      )}
+        </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

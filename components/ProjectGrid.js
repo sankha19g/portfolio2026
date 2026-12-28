@@ -85,25 +85,13 @@ export default function ProjectGrid({
     const skeletons = Array.from({ length: 6 });
     return (
       <div
-        className="animate-pulse"
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "center",
-          gap: "24px",
-          padding: "0 20px",
-          maxWidth: "1200px",
-          margin: "0 auto",
-        }}
+        className="animate-pulse grid grid-cols-2 gap-3.5 px-3 sm:flex sm:flex-wrap sm:justify-center sm:gap-6 sm:px-5 max-w-[1200px] mx-auto"
       >
         {skeletons.map((_, i) => (
           <div
             key={i}
-            className="overflow-hidden flex flex-col rounded-xl"
+            className="overflow-hidden flex flex-col rounded-xl w-full sm:w-[300px] sm:max-w-full sm:shrink-0"
             style={{
-              width: "300px",
-              maxWidth: "100%",
-              flexShrink: 0,
               border: "1px solid var(--border-color)",
             }}
           >
@@ -151,19 +139,12 @@ export default function ProjectGrid({
   return (
     <motion.div
       ref={gridRef}
-      className={isSortMode ? "grid-sorting" : ""}
+      className={`grid grid-cols-2 gap-3.5 px-3 sm:flex sm:flex-wrap sm:justify-center sm:gap-6 sm:px-5 max-w-[1200px] mx-auto ${
+        isSortMode ? "grid-sorting" : ""
+      }`}
       variants={containerVariants}
       initial="hidden"
       animate="show"
-      style={{
-        display: "flex",
-        flexWrap: "wrap",
-        justifyContent: "center",
-        gap: "24px",
-        padding: "0 20px",
-        maxWidth: "1200px",
-        margin: "0 auto",
-      }}
     >
       {projects.map((project, index) => {
         const thumb =
@@ -190,15 +171,10 @@ export default function ProjectGrid({
             onClick={() => onProjectClick(project, index)}
             whileHover={!isSortMode ? { y: -6, scale: 1.02, boxShadow: "0 14px 36px rgba(0,0,0,0.14)" } : {}}
             transition={{ type: "spring", stiffness: 300, damping: 24 }}
-            className={`project-card cursor-pointer overflow-hidden flex flex-col rounded-xl ${
+            className={`project-card cursor-pointer overflow-hidden flex flex-col rounded-xl w-full sm:w-[300px] sm:max-w-full sm:shrink-0 ${
               isSortMode ? "cursor-grab active:cursor-grabbing" : ""
             } ${isDragging ? "dragging opacity-50" : ""} ${isDropTarget ? "drop-target" : ""
             }`}
-            style={{
-              width: "300px",
-              maxWidth: "100%",
-              flexShrink: 0,
-            }}
           >
             <div>
               {/* Image */}
@@ -222,7 +198,7 @@ export default function ProjectGrid({
               </div>
               {/* Title */}
               <p
-                className="text-center mt-2 mb-1 font-semibold text-sm px-2 cursor-pointer"
+                className="text-center mt-2 mb-1 font-semibold text-xs sm:text-sm px-2 cursor-pointer"
                 style={{ color: "var(--text)" }}
               >
                 {project.title || "Untitled Project"}

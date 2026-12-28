@@ -250,26 +250,8 @@ export default function Home() {
       {/* Spacer to push content below the fixed header on page load */}
       <div className="h-20" />
 
-      {/* STICKY HEADING */}
-      <div
-        className={`sticky top-[75px] z-40 text-center py-4 transition-all duration-300 ${
-          isScrolled ? "border-b shadow-sm" : "border-b border-transparent"
-        }`}
-        style={{
-          backdropFilter: isScrolled ? "blur(12px)" : "none",
-          WebkitBackdropFilter: isScrolled ? "blur(12px)" : "none",
-          backgroundColor: isScrolled
-            ? theme === "dark"
-              ? "rgba(15, 15, 15, 0.85)"
-              : "rgba(255, 255, 255, 0.85)"
-            : "transparent",
-          borderColor: isScrolled
-            ? theme === "dark"
-              ? "rgba(255, 255, 255, 0.08)"
-              : "rgba(0, 0, 0, 0.06)"
-            : "transparent",
-        }}
-      >
+      {/* HEADING */}
+      <div className="text-center py-4">
         <h1
           className="font-bold tracking-widest mt-0 mb-0 text-3xl md:text-5xl"
         >

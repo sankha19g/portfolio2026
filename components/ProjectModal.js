@@ -1,7 +1,22 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+
+const slideVariants = {
+  enter: (direction) => ({
+    x: direction >= 0 ? "100%" : "-100%",
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+  },
+  exit: (direction) => ({
+    x: direction >= 0 ? "-100%" : "100%",
+    opacity: 0,
+  }),
+};
 
 export default function ProjectModal({
   project,
@@ -18,6 +33,7 @@ export default function ProjectModal({
   onLinkClick,
 }) {
   const touchStartX = useRef(0);
+  const [direction, setDirection] = useState(1);
 
   // Close on Escape
   useEffect(() => {
@@ -28,11 +44,18 @@ export default function ProjectModal({
     return () => window.removeEventListener("keydown", handler);
   }, [onClose]);
 
-  const goPrev = () => {
-    if (currentIndex > 0) onImageIndexChange(currentIndex - 1);
+  const goToImage = (newIndex) => {
+    if (newIndex === currentIndex || newIndex < 0 || newIndex >= currentImages.length) return;
+    setDirection(newIndex > currentIndex ? 1 : -1);
+    onImageIndexChange(newIndex);
   };
-  const goNext = () => {
-    if (currentIndex < currentImages.length - 1) onImageIndexChange(currentIndex + 1);
+  const goPrev = () => goToImage(currentIndex - 1);
+  const goNext = () => goToImage(currentIndex + 1);
+
+  const handleTabSwitch = (tab) => {
+    if (tab === activeFilter) return;
+    setDirection(tab === "mobile" ? 1 : -1);
+    onFilterChange(tab);
   };
 
   return (
@@ -76,28 +99,51 @@ export default function ProjectModal({
           <div className="flex flex-col md:flex-row gap-5" style={{ minHeight: 0 }}>
             {/* LEFT: Slider */}
             <div className="w-full md:w-[45%] md:flex-none" style={{ minWidth: 0 }}>
-              {/* Filter buttons */}
-              <div className="flex justify-center gap-2.5 mb-4">
-                {["pc", "mobile"].map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => onFilterChange(f)}
-                    className="px-4 py-1.5 rounded-full text-sm cursor-pointer transition-all border"
-                    style={{
-                      background: activeFilter === f ? "var(--primary-color)" : "transparent",
-                      color: activeFilter === f ? "var(--btn-text)" : "var(--text)",
-                      borderColor: activeFilter === f ? "var(--primary-color)" : "var(--border-color)",
-                    }}
-                  >
-                    {f === "pc" ? "PC" : "Mobile"}
-                  </button>
-                ))}
+              {/* Filter buttons (animated segmented tabs) */}
+              <div className="flex justify-center mb-4">
+                <div
+                  className="inline-flex p-1 rounded-full border relative"
+                  style={{
+                    background: "var(--bg-secondary)",
+                    borderColor: "var(--border-color)",
+                  }}
+                >
+                  {["pc", "mobile"].map((f) => {
+                    const isActive = activeFilter === f;
+                    return (
+                      <button
+                        key={f}
+                        onClick={() => handleTabSwitch(f)}
+                        className="relative px-5 py-1.5 rounded-full text-sm font-medium cursor-pointer transition-colors duration-200 border-none bg-transparent"
+                        style={{
+                          color: isActive ? "var(--btn-text)" : "var(--text)",
+                        }}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="projectMediaTabIndicator"
+                            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                            className="absolute inset-0 rounded-full"
+                            style={{ background: "var(--primary-color)" }}
+                          />
+                        )}
+                        <span className="relative z-10">{f === "pc" ? "PC" : "Mobile"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Slider */}
               <div
-                className="relative flex items-center justify-center my-4"
-                style={{ minHeight: 320 }}
+                className="relative flex items-center justify-center my-4 overflow-hidden rounded-lg"
+                style={{ height: 340 }}
+                onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
+                onTouchEnd={(e) => {
+                  const endX = e.changedTouches[0].clientX;
+                  if (touchStartX.current - endX > 50) goNext();
+                  if (endX - touchStartX.current > 50) goPrev();
+                }}
               >
                 <button
                   onClick={goPrev}
@@ -112,23 +158,39 @@ export default function ProjectModal({
                   &#10094;
                 </button>
 
-                {currentImages.length > 0 ? (
-                  <img
-                    key={currentImages[currentIndex]}
-                    src={currentImages[currentIndex]}
-                    alt="Project screenshot"
-                    className="slider-img-fade relative z-1"
-                    style={{ maxWidth: "100%", maxHeight: 400 }}
-                    onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
-                    onTouchEnd={(e) => {
-                      const endX = e.changedTouches[0].clientX;
-                      if (touchStartX.current - endX > 50) goNext();
-                      if (endX - touchStartX.current > 50) goPrev();
-                    }}
-                  />
-                ) : (
-                  <div className="text-sm opacity-50">No images</div>
-                )}
+                <AnimatePresence initial={false} custom={direction}>
+                  {currentImages.length > 0 ? (
+                    <motion.div
+                      key={`${activeFilter}-${currentIndex}-${currentImages[currentIndex]}`}
+                      custom={direction}
+                      variants={slideVariants}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+                      className="absolute inset-0 flex items-center justify-center px-1"
+                    >
+                      <img
+                        src={currentImages[currentIndex]}
+                        alt="Project screenshot"
+                        onClick={onFullscreen}
+                        className="max-w-full max-h-full object-contain rounded cursor-zoom-in"
+                        draggable={false}
+                      />
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key={`empty-${activeFilter}`}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="text-sm opacity-50"
+                    >
+                      No images
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <button
                   onClick={goNext}
@@ -142,21 +204,6 @@ export default function ProjectModal({
                 >
                   &#10095;
                 </button>
-
-                {/* Zoom */}
-                <button
-                  onClick={onFullscreen}
-                  disabled={!currentImages.length}
-                  className="absolute top-2.5 right-2.5 z-3 w-9 h-9 rounded-full text-lg flex items-center justify-center transition-all hover:-translate-y-px disabled:opacity-40"
-                  style={{
-                    background: "#fff",
-                    border: "2px solid rgba(0,0,0,0.7)",
-                    color: "var(--text)",
-                  }}
-                  aria-label="View full screen"
-                >
-                  🔍
-                </button>
               </div>
 
               {/* Thumbnails */}
@@ -166,7 +213,7 @@ export default function ProjectModal({
                     key={i}
                     src={src}
                     alt={`Thumbnail ${i + 1}`}
-                    onClick={() => onImageIndexChange(i)}
+                    onClick={() => goToImage(i)}
                     className="cursor-pointer rounded flex-none transition-all"
                     style={{
                       width: 60,
