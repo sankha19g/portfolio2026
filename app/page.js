@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useCallback, useState } from "react";
-import { loadProjects, loadProjectDetails, loadResumeLink, loadGridLayout, saveGridLayout } from "@/lib/projectsApi";
+import { loadProjects, loadProjectDetails, loadResumeLink, loadGridLayout, saveGridLayout, persistProjects } from "@/lib/projectsApi";
 import Header from "@/components/Header";
 import ThemeToggle from "@/components/ThemeToggle";
 import ProjectGrid from "@/components/ProjectGrid";
@@ -9,10 +9,9 @@ import ProjectModal from "@/components/ProjectModal";
 import FullscreenViewer from "@/components/FullscreenViewer";
 import AdminPanel from "@/components/AdminPanel";
 import AdminAuthModal from "@/components/AdminAuthModal";
-import AdminDeleteModal from "@/components/AdminDeleteModal";
 import ResumeUploadModal from "@/components/ResumeUploadModal";
 import LinkErrorModal from "@/components/LinkErrorModal";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 
 const ADMIN_AUTH_KEY = "portfolioAdminAuth";
 
@@ -30,10 +29,13 @@ export default function Home() {
 
   // Admin state
   const [adminAuthenticated, setAdminAuthenticated] = useState(false);
+  const [toast, setToast] = useState(null); // { message, type: "success" | "info" | "error" }
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminAuthOpen, setAdminAuthOpen] = useState(false);
-  const [adminDeleteOpen, setAdminDeleteOpen] = useState(false);
-  const [adminDeletePreferred, setAdminDeletePreferred] = useState(null);
+  const [isDeleteMode, setIsDeleteMode] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(null); // { project, index }
+  const [deletingProject, setDeletingProject] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [resumeUploadOpen, setResumeUploadOpen] = useState(false);
   const [resumeLink, setResumeLink] = useState("https://flowcv.com/resume/254chbkj0ep4");
   const [isSortMode, setIsSortMode] = useState(false);
@@ -123,26 +125,46 @@ export default function Home() {
     });
   }, []);
 
+  const showToast = useCallback((message, type = "success") => {
+    setToast({ message, type });
+  }, []);
+
+  // Auto-dismiss top alert toast
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
   const handleAdminAuth = useCallback((password) => {
     if (password === "sunny6787") {
       setAdminAuthenticated(true);
       sessionStorage.setItem(ADMIN_AUTH_KEY, "true");
       setAdminAuthOpen(false);
+      showToast("Logged in to Admin mode", "success");
       return true;
     }
     return false;
-  }, []);
+  }, [showToast]);
 
   const handleLogout = useCallback(() => {
     setAdminAuthenticated(false);
     sessionStorage.removeItem(ADMIN_AUTH_KEY);
     setIsSortMode(false);
+    setIsDeleteMode(false);
+    setDeleteConfirm(null);
     setAdminOpen(false);
-  }, []);
+    showToast("Logged out of Admin mode", "info");
+  }, [showToast]);
 
   const openProjectModal = useCallback(
     async (project, index) => {
       if (isSortMode) return;
+      if (isDeleteMode) {
+        setDeleteError("");
+        setDeleteConfirm({ project, index });
+        return;
+      }
       let targetProject = project;
       if (project._id && !project.fullDetails) {
         try {
@@ -171,7 +193,7 @@ export default function Home() {
       setCurrentImageIndex(0);
       document.body.style.overflow = "hidden";
     },
-    [isSortMode]
+    [isSortMode, isDeleteMode]
   );
 
   const closeProjectModal = useCallback(() => {
@@ -214,10 +236,55 @@ export default function Home() {
     setAdminOpen(true);
   }, []);
 
-  const openAdminDelete = useCallback((preferredIndex = null) => {
-    setAdminDeletePreferred(preferredIndex);
-    setAdminDeleteOpen(true);
+  const toggleDeleteMode = useCallback(() => {
+    setModalProject(null);
+    setModalIndex(null);
+    setFullscreenOpen(false);
+    document.body.style.overflow = "";
+    setIsSortMode(false);
+    setIsDeleteMode((v) => !v);
   }, []);
+
+  const handleConfirmDelete = useCallback(async () => {
+    if (!deleteConfirm) return;
+    const targetIndex = deleteConfirm.index;
+    setDeletingProject(true);
+    setDeleteError("");
+    const updated = [...projects];
+    updated.splice(targetIndex, 1);
+    try {
+      await persistProjects(updated);
+      setProjects(updated);
+      setDeleteConfirm(null);
+      if (updated.length === 0) setIsDeleteMode(false);
+      showToast("Project deleted", "success");
+    } catch (err) {
+      setDeleteError(err.message || "Failed to delete project.");
+    } finally {
+      setDeletingProject(false);
+    }
+  }, [deleteConfirm, projects, showToast]);
+
+  const handleInlineProjectSave = useCallback(
+    async (projectIndex, updatedProject, preferredTab) => {
+      const updated = [...projects];
+      updated[projectIndex] = updatedProject;
+      await persistProjects(updated);
+      setProjects(updated);
+      setModalProject(updatedProject);
+
+      const tab = preferredTab || activeFilter;
+      const pc = updatedProject.pcImages?.length ? updatedProject.pcImages : updatedProject.images || [];
+      const mobile = updatedProject.mobileImages || [];
+      const nextImages = tab === "mobile" ? mobile : pc;
+      setCurrentImages(nextImages);
+      setCurrentImageIndex((prev) =>
+        nextImages.length === 0 ? 0 : Math.min(prev, nextImages.length - 1)
+      );
+      showToast("Project saved successfully", "success");
+    },
+    [projects, activeFilter, showToast]
+  );
 
   const handleLinkClick = useCallback((href, label) => {
     if (!href || href === "#" || !/^https?:\/\//i.test(href.trim())) {
@@ -229,14 +296,63 @@ export default function Home() {
 
   return (
     <div className="min-h-screen" style={{ background: "var(--bg)", color: "var(--text)" }}>
+      {/* TOP ALERT TOAST */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key="app-top-toast"
+            initial={{ opacity: 0, y: -24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -24, scale: 0.96 }}
+            transition={{ type: "spring", stiffness: 380, damping: 28 }}
+            role="alert"
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-[180] px-5 py-2.5 rounded-full shadow-xl border flex items-center gap-2.5 text-sm font-semibold whitespace-nowrap"
+            style={{
+              background:
+                toast.type === "error"
+                  ? "#dc2626"
+                  : toast.type === "info"
+                    ? "#334155"
+                    : "#16a34a",
+              color: "#ffffff",
+              borderColor: "rgba(255,255,255,0.2)",
+            }}
+          >
+            {toast.type === "success" ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+            )}
+            <span>{toast.message}</span>
+            <button
+              onClick={() => setToast(null)}
+              className="ml-1 opacity-80 hover:opacity-100 cursor-pointer leading-none text-base"
+              aria-label="Dismiss alert"
+            >
+              &times;
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* HEADER */}
       <Header
         adminAuthenticated={adminAuthenticated}
         onAdminToggle={() => setAdminAuthOpen(true)}
         onAdminAdd={openAdminAdd}
         onAdminResume={() => setResumeUploadOpen(true)}
-        onAdminDelete={() => openAdminDelete(modalProject ? modalIndex : null)}
-        onAdminSort={() => setIsSortMode((v) => !v)}
+        onAdminDelete={toggleDeleteMode}
+        isDeleteMode={isDeleteMode}
+        onAdminSort={() => {
+          setIsDeleteMode(false);
+          setIsSortMode((v) => !v);
+        }}
         isSortMode={isSortMode}
         onAdminLogout={handleLogout}
         theme={theme}
@@ -251,12 +367,26 @@ export default function Home() {
       <div className="h-20" />
 
       {/* HEADING */}
-      <div className="text-center py-4">
-        <h1
-          className="font-bold tracking-widest mt-0 mb-0 text-3xl md:text-5xl"
-        >
-          {isSortMode ? "Drag and Move Projects" : "My Projects"}
+      <div className="text-center py-4 px-4">
+        <h1 className="font-bold tracking-widest mt-0 mb-0 text-3xl md:text-5xl">
+          {isDeleteMode
+            ? "Select a Project to Delete"
+            : isSortMode
+              ? "Drag and Move Projects"
+              : "My Projects"}
         </h1>
+        {isDeleteMode && (
+          <div className="mt-3 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setIsDeleteMode(false)}
+              className="px-4 py-1.5 rounded-full text-xs font-semibold border cursor-pointer hover:opacity-80 transition-opacity"
+              style={{ borderColor: "var(--border-color)", color: "var(--text)" }}
+            >
+              Done Deleting
+            </button>
+          </div>
+        )}
       </div>
 
       {/* PROJECT GRID */}
@@ -265,6 +395,7 @@ export default function Home() {
         loading={loadingProjects}
         error={loadError}
         isSortMode={isSortMode}
+        isDeleteMode={isDeleteMode}
         onProjectClick={openProjectModal}
         onProjectsReorder={handleProjectsUpdate}
         isSquareGrid={isSquareGrid}
@@ -289,6 +420,7 @@ export default function Home() {
               openAdminEdit(modalIndex);
             }}
             onLinkClick={handleLinkClick}
+            onProjectSave={handleInlineProjectSave}
           />
         )}
       </AnimatePresence>
@@ -325,18 +457,67 @@ export default function Home() {
         onLinkSaved={(url) => setResumeLink(url)}
       />
 
-      {/* ADMIN DELETE */}
-      <AdminDeleteModal
-        open={adminDeleteOpen}
-        projects={projects}
-        preferredIndex={adminDeletePreferred}
-        onClose={() => setAdminDeleteOpen(false)}
-        onDeleted={(updatedProjects, deletedIndex) => {
-          setProjects(updatedProjects);
-          if (modalProject && modalIndex === deletedIndex) closeProjectModal();
-          setAdminDeleteOpen(false);
-        }}
-      />
+      {/* DELETE CONFIRMATION POPUP */}
+      <AnimatePresence>
+        {deleteConfirm && (
+          <motion.div
+            key="delete-confirm-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-[160] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !deletingProject) setDeleteConfirm(null);
+            }}
+          >
+            <motion.div
+              key="delete-confirm-card"
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ type: "spring", stiffness: 360, damping: 28 }}
+              className="rounded-2xl shadow-2xl border p-6 w-full max-w-sm"
+              style={{
+                background: "var(--card-bg)",
+                color: "var(--text)",
+                borderColor: "var(--border-color)",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="font-bold text-lg mb-2">Delete Project?</h3>
+              <p className="text-sm opacity-75 mb-5">
+                Are you sure you want to delete{" "}
+                <strong className="font-semibold">
+                  &ldquo;{deleteConfirm.project?.title || "Untitled Project"}&rdquo;
+                </strong>
+                ? This cannot be undone.
+              </p>
+              {deleteError && <p className="text-xs text-red-500 mb-3">{deleteError}</p>}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirm(null)}
+                  disabled={deletingProject}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold border cursor-pointer hover:opacity-75 disabled:opacity-40"
+                  style={{ borderColor: "var(--border-color)", color: "var(--text)" }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  disabled={deletingProject}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer hover:opacity-85 disabled:opacity-40"
+                  style={{ background: "#e74c3c", color: "#fff" }}
+                >
+                  {deletingProject ? "Deleting..." : "Delete"}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ADMIN PANEL */}
       {adminAuthenticated && (
@@ -348,6 +529,7 @@ export default function Home() {
           onClose={() => setAdminOpen(false)}
           onProjectsUpdate={handleProjectsUpdate}
           onOpenModal={openProjectModal}
+          onSaved={() => showToast("Project saved successfully", "success")}
         />
       )}
     </div>

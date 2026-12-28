@@ -10,6 +10,7 @@ import { loadProjectDetails } from "@/lib/projectsApi";
 import { connectGithubRepo } from "@/lib/techUtils";
 import ImageDropZone from "./ImageDropZone";
 import PhotoSorter from "./PhotoSorter";
+import { AnimatePresence, motion } from "motion/react";
 
 export default function AdminPanel({
   open,
@@ -19,6 +20,7 @@ export default function AdminPanel({
   onClose,
   onProjectsUpdate,
   onOpenModal,
+  onSaved,
 }) {
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [form, setForm] = useState({
@@ -137,6 +139,7 @@ export default function AdminPanel({
       setSaveProgress(100);
       onProjectsUpdate(updated);
       setStatus({ message: "Saved successfully.", type: "success" });
+      if (onSaved) onSaved();
       setTimeout(() => {
         setSaving(false);
         setSaveProgress(0);
@@ -202,26 +205,35 @@ export default function AdminPanel({
     }
   };
 
-  if (!open) return null;
-
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 z-110 bg-black/40"
-        onClick={onClose}
-      />
-
-      {/* Panel */}
-      <aside
-        className="fixed right-0 top-0 h-full z-120 flex flex-col admin-panel-open overflow-hidden"
-        style={{
-          width: "min(480px, 95vw)",
-          background: "var(--card-bg)",
-          color: "var(--text)",
-          boxShadow: "-4px 0 40px rgba(0,0,0,0.25)",
-        }}
-      >
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="admin-popup-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-110 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+        >
+          {/* Pop-up Modal */}
+          <motion.div
+            key="admin-popup-card"
+            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94, y: 16 }}
+            transition={{ type: "spring", stiffness: 320, damping: 28 }}
+            className="w-full rounded-2xl flex flex-col overflow-hidden shadow-2xl border"
+            style={{
+              maxWidth: "min(680px, 95vw)",
+              maxHeight: "90vh",
+              background: "var(--card-bg)",
+              color: "var(--text)",
+              borderColor: "var(--border-color)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
         {/* Header */}
         <div
           className="flex items-center justify-between px-6 py-4 border-b flex-none"
@@ -420,8 +432,10 @@ export default function AdminPanel({
             {saving ? "Saving…" : "Save"}
           </button>
         </div>
-      </aside>
-    </>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 

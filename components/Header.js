@@ -12,6 +12,7 @@ export default function Header({
   onAdminAdd,
   onAdminResume,
   onAdminDelete,
+  isDeleteMode,
   onAdminSort,
   isSortMode,
   onAdminLogout,
@@ -179,7 +180,12 @@ export default function Header({
                   >
                     <DropdownItem label="Add Project" onClick={() => { setDropdownOpen(false); onAdminAdd(); }} />
                     <DropdownItem label="Upload Resume" onClick={() => { setDropdownOpen(false); onAdminResume(); }} />
-                    <DropdownItem label="Delete Project" onClick={() => { setDropdownOpen(false); onAdminDelete(); }} />
+                    <DropdownItem
+                      label={isDeleteMode ? "Done Deleting" : "Delete Project"}
+                      onClick={() => { setDropdownOpen(false); onAdminDelete(); }}
+                      active={isDeleteMode}
+                      danger={isDeleteMode}
+                    />
                     <DropdownItem
                       label={isSortMode ? "Done Sorting" : "Sort Projects"}
                       onClick={() => { setDropdownOpen(false); onAdminSort(); }}
@@ -295,9 +301,13 @@ export default function Header({
                 <button
                   onClick={() => { setMobileMenuOpen(false); onAdminDelete(); }}
                   className="w-full py-3 text-center rounded-xl font-medium border text-sm cursor-pointer"
-                  style={{ borderColor: "var(--border-color)", color: "var(--text)" }}
+                  style={{
+                    borderColor: isDeleteMode ? "#e74c3c" : "var(--border-color)",
+                    color: isDeleteMode ? "#e74c3c" : "var(--text)",
+                    background: isDeleteMode ? "rgba(231, 76, 60, 0.08)" : "transparent",
+                  }}
                 >
-                  Delete Project
+                  {isDeleteMode ? "Done Deleting" : "Delete Project"}
                 </button>
                 <button
                   onClick={() => { setMobileMenuOpen(false); onAdminSort(); }}

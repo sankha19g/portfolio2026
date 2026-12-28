@@ -31,6 +31,7 @@ export default function ProjectGrid({
   loading,
   error,
   isSortMode,
+  isDeleteMode,
   onProjectClick,
   onProjectsReorder,
   isSquareGrid,
@@ -171,11 +172,21 @@ export default function ProjectGrid({
             onClick={() => onProjectClick(project, index)}
             whileHover={!isSortMode ? { y: -6, scale: 1.02, boxShadow: "0 14px 36px rgba(0,0,0,0.14)" } : {}}
             transition={{ type: "spring", stiffness: 300, damping: 24 }}
-            className={`project-card cursor-pointer overflow-hidden flex flex-col rounded-xl w-full sm:w-[300px] sm:max-w-full sm:shrink-0 ${
+            className={`project-card relative cursor-pointer overflow-hidden flex flex-col rounded-xl w-full sm:w-[300px] sm:max-w-full sm:shrink-0 ${
               isSortMode ? "cursor-grab active:cursor-grabbing" : ""
-            } ${isDragging ? "dragging opacity-50" : ""} ${isDropTarget ? "drop-target" : ""
-            }`}
+            } ${isDeleteMode ? "ring-1 ring-red-400/60 hover:ring-2 hover:ring-red-500" : ""} ${
+              isDragging ? "dragging opacity-50" : ""
+            } ${isDropTarget ? "drop-target" : ""}`}
           >
+            {isDeleteMode && (
+              <div
+                className="absolute top-2 right-2 z-10 w-7 h-7 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-md"
+                style={{ background: "#e74c3c" }}
+                aria-hidden="true"
+              >
+                &times;
+              </div>
+            )}
             <div>
               {/* Image */}
               <div
