@@ -289,10 +289,10 @@ export default function ProjectModal({
           </button>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto px-5 md:px-8 pb-5 md:pb-8 pt-1">
+        {/* Content (single scroll container on desktop to avoid double scrollbars) */}
+        <div className="flex-1 min-h-0 overflow-y-auto md:overflow-hidden px-5 md:px-8 pb-5 md:pb-6 pt-1 flex flex-col">
           {/* Body */}
-          <div className="flex flex-col md:flex-row gap-5" style={{ minHeight: 0 }}>
+          <div className="flex flex-col md:flex-row gap-5 md:flex-1 md:min-h-0">
             {/* LEFT: Slider */}
             <div className="w-full md:w-[45%] md:flex-none" style={{ minWidth: 0 }}>
               {/* Filter buttons (animated segmented tabs) */}
@@ -332,7 +332,7 @@ export default function ProjectModal({
 
               {/* Slider */}
               <div
-                className="relative flex items-center justify-center my-4 overflow-hidden rounded-lg"
+                className="group relative flex items-center justify-center my-4 overflow-hidden rounded-lg"
                 style={{ height: 340 }}
                 onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
                 onTouchEnd={(e) => {
@@ -344,12 +344,15 @@ export default function ProjectModal({
                 <button
                   onClick={goPrev}
                   disabled={currentIndex <= 0}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full flex items-center justify-center text-3xl transition-opacity disabled:opacity-40 cursor-pointer"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center text-2xl transition-all duration-200 md:opacity-0 md:group-hover:opacity-100 disabled:opacity-0! disabled:pointer-events-none cursor-pointer"
                   style={{
-                    background: "rgba(0,0,0,0.05)",
-                    border: "2px solid rgba(0,0,0,0.7)",
-                    color: "var(--text)",
+                    background: "rgba(0,0,0,0.58)",
+                    backdropFilter: "blur(6px)",
+                    WebkitBackdropFilter: "blur(6px)",
+                    border: "1px solid rgba(255,255,255,0.22)",
+                    color: "#ffffff",
                   }}
+                  aria-label="Previous image"
                 >
                   &#10094;
                 </button>
@@ -391,12 +394,15 @@ export default function ProjectModal({
                 <button
                   onClick={goNext}
                   disabled={currentIndex >= currentImages.length - 1}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-11 h-11 rounded-full flex items-center justify-center text-3xl transition-opacity disabled:opacity-40 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center text-2xl transition-all duration-200 md:opacity-0 md:group-hover:opacity-100 disabled:opacity-0! disabled:pointer-events-none cursor-pointer"
                   style={{
-                    background: "rgba(0,0,0,0.05)",
-                    border: "2px solid rgba(0,0,0,0.7)",
-                    color: "var(--text)",
+                    background: "rgba(0,0,0,0.58)",
+                    backdropFilter: "blur(6px)",
+                    WebkitBackdropFilter: "blur(6px)",
+                    border: "1px solid rgba(255,255,255,0.22)",
+                    color: "#ffffff",
                   }}
+                  aria-label="Next image"
                 >
                   &#10095;
                 </button>
@@ -462,7 +468,7 @@ export default function ProjectModal({
 
             {/* RIGHT: Description */}
             <div
-              className="flex-1 md:overflow-y-auto pl-0 md:pl-5 pr-0 md:pr-4 pt-5 md:pt-0 border-t md:border-t-0 border-l-0 md:border-l max-h-none md:max-h-[450px]"
+              className="flex-1 md:min-h-0 md:overflow-y-auto pl-0 md:pl-5 pr-0 md:pr-3 pt-5 md:pt-0 border-t md:border-t-0 border-l-0 md:border-l"
               style={{
                 borderColor: "var(--border-color)",
               }}

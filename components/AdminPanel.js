@@ -7,7 +7,6 @@ import {
   uploadToCloudinary,
 } from "@/lib/projectsApi";
 import { loadProjectDetails } from "@/lib/projectsApi";
-import { connectGithubRepo } from "@/lib/techUtils";
 import ImageDropZone from "./ImageDropZone";
 import PhotoSorter from "./PhotoSorter";
 import { AnimatePresence, motion } from "motion/react";
@@ -35,7 +34,6 @@ export default function AdminPanel({
   const [status, setStatus] = useState({ message: "", type: "info" });
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState(0);
-  const [githubLoading, setGithubLoading] = useState(false);
 
   // When mode or editIndex changes, populate form
   useEffect(() => {
@@ -178,33 +176,6 @@ export default function AdminPanel({
     }
   }, []);
 
-  const handleGithubConnect = async () => {
-    setGithubLoading(true);
-    setStatus({ message: "Connecting to GitHub...", type: "info" });
-    try {
-      const result = await connectGithubRepo({
-        githubUrl: form.github,
-        currentTitle: form.title,
-        hasDesc: !!getDescriptionText(),
-      });
-      setForm((prev) => ({
-        ...prev,
-        tech: result.tech.join(", ") || prev.tech,
-        github: result.github,
-        title: result.title || prev.title,
-        live: result.live || prev.live,
-      }));
-      if (result.description) {
-        setForm((prev) => ({ ...prev, description: htmlToMarkdown(result.description) }));
-      }
-      setStatus({ message: "Connected. GitHub data imported.", type: "success" });
-    } catch (err) {
-      setStatus({ message: err.message, type: "error" });
-    } finally {
-      setGithubLoading(false);
-    }
-  };
-
   return (
     <AnimatePresence>
       {open && (
@@ -329,25 +300,13 @@ export default function AdminPanel({
             </Field>
 
             <Field label="GitHub URL">
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  value={form.github}
-                  onChange={(e) => setForm((f) => ({ ...f, github: e.target.value }))}
-                  placeholder="https://github.com/username/repo"
-                  style={{ ...inputStyle, flex: 1 }}
-                />
-                <button
-                  type="button"
-                  onClick={handleGithubConnect}
-                  disabled={githubLoading}
-                  className="px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-opacity hover:opacity-80 disabled:opacity-50"
-                  style={{ background: "var(--primary-color)", color: "var(--btn-text)" }}
-                >
-                  {githubLoading ? "…" : "Connect"}
-                </button>
-              </div>
-              <p className="text-xs opacity-50 mt-1">Paste a GitHub repo link and click Connect to pull language %.</p>
+              <input
+                type="url"
+                value={form.github}
+                onChange={(e) => setForm((f) => ({ ...f, github: e.target.value }))}
+                placeholder="https://github.com/username/repo"
+                style={inputStyle}
+              />
             </Field>
 
             {/* PC Images */}

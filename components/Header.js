@@ -83,7 +83,7 @@ export default function Header({
         }}
       >
         {/* LEFT: Social + links */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5">
           {/* GitHub */}
           <a
             href="https://github.com/sankha19g"
@@ -101,7 +101,7 @@ export default function Header({
           </a>
 
           <span
-            className="w-px h-6 mx-2.5"
+            className="w-px h-5 mx-1"
             style={{ background: "#888" }}
           />
 
@@ -121,7 +121,7 @@ export default function Header({
             />
           </a>
 
-          <span className="w-px h-6 mx-2.5 hidden md:inline-block" style={{ background: "#888" }} />
+          <span className="w-px h-5 mx-1 hidden md:inline-block" style={{ background: "#888" }} />
 
           {/* Resume */}
           <a
@@ -129,7 +129,7 @@ export default function Header({
             href={resumeLink || "#"}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3 py-1.5 rounded-md font-semibold text-sm transition-all hover:scale-105 hidden md:inline-block"
+            className="px-2.5 py-1.5 rounded-md font-semibold text-sm transition-all hover:scale-105 hidden md:inline-block"
             style={{
               background: "var(--primary-color)",
               color: "var(--btn-text)",
@@ -138,12 +138,12 @@ export default function Header({
             Resume
           </a>
 
-          <span className="w-px h-6 mx-2.5 hidden md:inline-block" style={{ background: "#888" }} />
+          <span className="w-px h-5 mx-1 hidden md:inline-block" style={{ background: "#888" }} />
 
           {/* Contact */}
           <Link
             href="/contact"
-            className="px-3 py-1.5 rounded-md font-semibold text-sm transition-all hover:scale-105 hidden md:inline-block"
+            className="px-2.5 py-1.5 rounded-md font-semibold text-sm transition-all hover:scale-105 hidden md:inline-block"
             style={{
               background: "var(--primary-color)",
               color: "var(--btn-text)",
@@ -153,15 +153,15 @@ export default function Header({
           </Link>
         </div>
 
-        {/* RIGHT: Admin + Theme */}
+        {/* RIGHT: Admin Tools (only when logged in) + Theme */}
         <div className="flex items-center gap-4 relative" ref={dropdownRef}>
           {/* Desktop Admin Tools */}
-          <div className="hidden md:block">
-            {adminAuthenticated ? (
+          {adminAuthenticated && (
+            <div className="hidden md:block">
               <div className="relative">
                 <button
                   onClick={() => setDropdownOpen((v) => !v)}
-                  className={`px-3 py-1.5 rounded-md font-semibold text-sm border transition-all flex items-center gap-1.5 ${dropdownOpen
+                  className={`px-3 py-1.5 rounded-md font-semibold text-sm border transition-all flex items-center gap-1.5 cursor-pointer ${dropdownOpen
                     ? "text-(--btn-text) bg-(--primary-color)"
                     : "text-(--primary-color) bg-transparent"
                     }`}
@@ -179,7 +179,6 @@ export default function Header({
                     }}
                   >
                     <DropdownItem label="Add Project" onClick={() => { setDropdownOpen(false); onAdminAdd(); }} />
-                    <DropdownItem label="Upload Resume" onClick={() => { setDropdownOpen(false); onAdminResume(); }} />
                     <DropdownItem
                       label={isDeleteMode ? "Done Deleting" : "Delete Project"}
                       onClick={() => { setDropdownOpen(false); onAdminDelete(); }}
@@ -200,17 +199,14 @@ export default function Header({
                   </div>
                 )}
               </div>
-            ) : (
-              <button
-                onClick={onAdminToggle}
-                className="px-3 py-1.5 rounded-md font-semibold text-sm border border-(--primary-color) text-(--primary-color) transition-all hover:bg-(--primary-color) hover:text-(--btn-text) hover:-translate-y-px cursor-pointer"
-              >
-                Admin
-              </button>
-            )}
-          </div>
+            </div>
+          )}
 
-          <ThemeToggle theme={theme} onToggle={onThemeToggle} />
+          <ThemeToggle
+            theme={theme}
+            onToggle={onThemeToggle}
+            onLongPress={!adminAuthenticated ? onAdminToggle : undefined}
+          />
 
           {/* Hamburger Menu Toggle Button */}
           <button
@@ -275,80 +271,63 @@ export default function Header({
             Contact Me
           </Link>
 
-          <div className="h-px w-full my-1" style={{ background: "var(--border-color)" }} />
-
-          {/* Admin panel controls inside mobile menu */}
-          <div className="w-full">
-            {adminAuthenticated ? (
-              <div className="flex flex-col gap-3">
-                <div className="text-center font-bold text-xs uppercase tracking-wider opacity-60 mb-1">
-                  Admin Tools
+          {/* Admin panel controls inside mobile menu (only when logged in) */}
+          {adminAuthenticated && (
+            <>
+              <div className="h-px w-full my-1" style={{ background: "var(--border-color)" }} />
+              <div className="w-full">
+                <div className="flex flex-col gap-3">
+                  <div className="text-center font-bold text-xs uppercase tracking-wider opacity-60 mb-1">
+                    Admin Tools
+                  </div>
+                  <button
+                    onClick={() => { setMobileMenuOpen(false); onAdminAdd(); }}
+                    className="w-full py-3 text-center rounded-xl font-medium border text-sm cursor-pointer"
+                    style={{ borderColor: "var(--border-color)", color: "var(--text)" }}
+                  >
+                    Add Project
+                  </button>
+                  <button
+                    onClick={() => { setMobileMenuOpen(false); onAdminDelete(); }}
+                    className="w-full py-3 text-center rounded-xl font-medium border text-sm cursor-pointer"
+                    style={{
+                      borderColor: isDeleteMode ? "#e74c3c" : "var(--border-color)",
+                      color: isDeleteMode ? "#e74c3c" : "var(--text)",
+                      background: isDeleteMode ? "rgba(231, 76, 60, 0.08)" : "transparent",
+                    }}
+                  >
+                    {isDeleteMode ? "Done Deleting" : "Delete Project"}
+                  </button>
+                  <button
+                    onClick={() => { setMobileMenuOpen(false); onAdminSort(); }}
+                    className="w-full py-3 text-center rounded-xl font-medium border text-sm cursor-pointer"
+                    style={{
+                      borderColor: "var(--border-color)",
+                      color: "var(--text)",
+                      background: isSortMode ? "var(--bg-secondary)" : "transparent",
+                    }}
+                  >
+                    {isSortMode ? "Done Sorting" : "Sort Projects"}
+                  </button>
+                  <button
+                    onClick={() => { setMobileMenuOpen(false); onToggleGridAspect(); }}
+                    className="w-full py-3 text-center rounded-xl font-medium border text-sm cursor-pointer"
+                    style={{ borderColor: "var(--border-color)", color: "var(--text)" }}
+                  >
+                    {isSquareGrid ? "Rectangle Grid Layout" : "Square Grid Layout"}
+                  </button>
+                  <div className="h-px w-full my-1" style={{ background: "var(--border-color)" }} />
+                  <button
+                    onClick={() => { setMobileMenuOpen(false); onAdminLogout(); }}
+                    className="w-full py-3 text-center rounded-xl font-semibold border text-sm text-red-500 cursor-pointer"
+                    style={{ borderColor: "#e74c3c", color: "#e74c3c" }}
+                  >
+                    Logout
+                  </button>
                 </div>
-                <button
-                  onClick={() => { setMobileMenuOpen(false); onAdminAdd(); }}
-                  className="w-full py-3 text-center rounded-xl font-medium border text-sm cursor-pointer"
-                  style={{ borderColor: "var(--border-color)", color: "var(--text)" }}
-                >
-                  Add Project
-                </button>
-                <button
-                  onClick={() => { setMobileMenuOpen(false); onAdminResume(); }}
-                  className="w-full py-3 text-center rounded-xl font-medium border text-sm cursor-pointer"
-                  style={{ borderColor: "var(--border-color)", color: "var(--text)" }}
-                >
-                  Upload Resume
-                </button>
-                <button
-                  onClick={() => { setMobileMenuOpen(false); onAdminDelete(); }}
-                  className="w-full py-3 text-center rounded-xl font-medium border text-sm cursor-pointer"
-                  style={{
-                    borderColor: isDeleteMode ? "#e74c3c" : "var(--border-color)",
-                    color: isDeleteMode ? "#e74c3c" : "var(--text)",
-                    background: isDeleteMode ? "rgba(231, 76, 60, 0.08)" : "transparent",
-                  }}
-                >
-                  {isDeleteMode ? "Done Deleting" : "Delete Project"}
-                </button>
-                <button
-                  onClick={() => { setMobileMenuOpen(false); onAdminSort(); }}
-                  className="w-full py-3 text-center rounded-xl font-medium border text-sm cursor-pointer"
-                  style={{
-                    borderColor: "var(--border-color)",
-                    color: "var(--text)",
-                    background: isSortMode ? "var(--bg-secondary)" : "transparent",
-                  }}
-                >
-                  {isSortMode ? "Done Sorting" : "Sort Projects"}
-                </button>
-                <button
-                  onClick={() => { setMobileMenuOpen(false); onToggleGridAspect(); }}
-                  className="w-full py-3 text-center rounded-xl font-medium border text-sm cursor-pointer"
-                  style={{ borderColor: "var(--border-color)", color: "var(--text)" }}
-                >
-                  {isSquareGrid ? "Rectangle Grid Layout" : "Square Grid Layout"}
-                </button>
-                <div className="h-px w-full my-1" style={{ background: "var(--border-color)" }} />
-                <button
-                  onClick={() => { setMobileMenuOpen(false); onAdminLogout(); }}
-                  className="w-full py-3 text-center rounded-xl font-semibold border text-sm text-red-500 cursor-pointer"
-                  style={{ borderColor: "#e74c3c", color: "#e74c3c" }}
-                >
-                  Logout
-                </button>
               </div>
-            ) : (
-              <button
-                onClick={() => { setMobileMenuOpen(false); onAdminToggle(); }}
-                className="w-full py-3.5 text-center rounded-xl font-semibold text-base border transition-all active:scale-95 cursor-pointer"
-                style={{
-                  borderColor: "var(--primary-color)",
-                  color: "var(--primary-color)",
-                }}
-              >
-                Admin Login
-              </button>
-            )}
-          </div>
+            </>
+          )}
         </motion.div>
         )}
       </AnimatePresence>
